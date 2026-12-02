@@ -1,61 +1,139 @@
-# MailWave — Gmail-style email app starter
+# MailWave ✉️
 
-MailWave is a learning project that demonstrates a Gmail-inspired email interface with internal user-to-user messaging and WhatsApp-style read receipts.
+> A Gmail-inspired web email platform built with **Flask**, featuring internal user-to-user messaging, **WhatsApp-style read receipts**, an automated **Career Hub**, file attachments, and a **one-time token password reset flow**.
 
-## Included
-- Registration, login and logout
-- Inbox, Sent, Drafts, Starred, Spam and Trash
-- Compose and save drafts
-- Search inbox by subject/body
-- File attachments (15 MB max; allowlisted extensions)
-- Mark as read when recipient opens a message
-- Sender-side read status with blue double ticks and timestamp
-- Receiver setting to disable read receipts
-- Mark unread, star, spam and trash actions
+---
 
-## Important scope
-This starter is an **internal email platform**: users can send messages to other registered MailWave accounts. It does not connect to Gmail or deliver messages to arbitrary external email addresses. External delivery requires a properly configured SMTP provider or a mail service integration, domain authentication (SPF/DKIM/DMARC), bounce handling, rate limits and abuse controls.
+## ✨ Features Implemented
 
-A read receipt records that the message was opened in this app while the recipient has receipts enabled. It cannot prove that a person read every word. Notifications, previews and external clients are outside this app's visibility.
+### 🔐 Authentication & Account Recovery
+- **Sign Up & Sign In:** Account registration (`name`, unique `email`, minimum 8-character password hashed via `Werkzeug`) and session management with `Flask-Login`.
+- **Forgot Password & Token Reset (`/forgot-password`, `/reset-password/<token>`):**
+  - Generates cryptographically random, single-use reset tokens (`secrets.token_urlsafe(32)`) stored as **SHA-256 hashes** (`PasswordResetToken`) with a **30-minute expiration**.
+  - Automatically invalidates any previous unused reset tokens when a new reset is requested.
+  - Enforces password length (8+ characters) and confirmation matching before updating credentials.
+  - In Flask `debug` mode, displays a **local development reset link** directly on the page (and logs it to stdout) since external SMTP delivery is not configured.
 
-## Run on Windows
-1. Install Python 3.10 or newer.
-2. Open a terminal in this folder.
-3. Create a virtual environment:
-   `py -m venv .venv`
-4. Activate it:
-   `.venv\\Scripts\\activate`
-5. Install packages:
-   `pip install -r requirements.txt`
-6. Run:
-   `python app.py`
-7. Open `http://127.0.0.1:5000`
+### 📬 Gmail-Style Mailbox & Actions
+- **Folders:** `Inbox` (with live unread count), `Starred`, `Sent`, `Drafts`, `Spam`, `Trash`, and `Settings`.
+- **Compose & Drafts:** Send messages to registered MailWave users, attach files, add optional labels, or save and resume drafts anytime.
+- **Search:** Filter Inbox messages by subject or body (`?q=...`).
+- **Message Actions:** Star/unstar, mark as unread, move to Trash, toggle Spam, and view full message metadata in a clean Gmail-like layout.
 
-Register two accounts using different email addresses. Send a message from account 1 to account 2. Open the message while logged into account 2. Return to account 1's Sent folder to see the blue ticks.
+### ✓✓ WhatsApp-Style Read Receipts
+- **Delivered vs. Read:** Senders see a single grey tick (`✓ Delivered`) until the recipient opens the email, which updates to blue double ticks (`✓✓ Read`) with the exact UTC timestamp.
+- **Read Status API:** `/email/<id>/status` returns JSON (`message_id`, `status`, `read_at`) for sent messages.
+- **Privacy Control:** Recipients can enable or disable read receipts anytime in **Settings** (`/settings`).
 
-## Career Hub categorization
-MailWave checks message subjects and bodies for career-related keywords when a message is sent. It classifies likely messages as Job, Internship or Certification and displays them in the Career Hub without removing them from Inbox or Sent. Existing messages are classified on application startup after the database column is added. This is a keyword-based starter, not AI; review results because false positives and missed messages are possible.
+### ✦ Career Hub (`/career`)
+- **Automatic Categorization:** On send (and via a lightweight startup backfill for older messages), MailWave scans message subjects and bodies and tags matching emails as **Job**, **Internship**, or **Certification** without removing them from Inbox or Sent.
+- **Dashboard & Filters:** Displays live category count cards and lets you filter by category (`All`, `Job`, `Internship`, `Certification`) and direction (`Sent + Received`, `Received`, `Sent`).
 
-## Database
-SQLite is used by default and `mailwave.db` is created automatically. For MySQL:
-- Install a compatible driver: `pip install pymysql`
-- Set `DATABASE_URL` to `mysql+pymysql://USER:PASSWORD@localhost/mailwave`
-- Create the database first.
+### 📎 File Attachments
+- Supports attachments up to **15 MB** (`MAX_CONTENT_LENGTH`) with an extension allowlist: `pdf`, `png`, `jpg`, `jpeg`, `txt`, `doc`, `docx`, `xls`, `xlsx`, `csv`, `zip`.
+- Stored locally in `uploads/` with randomized hex prefixes (`secrets.token_hex(16)`) and served via access-checked download routes (`/attachment/<id>`).
 
-## Production security checklist
-This is a development starter, not production-ready. Before deployment:
-- Set a strong random `SECRET_KEY` in environment variables.
-- Turn off Flask debug mode.
-- Add CSRF protection to forms (e.g. Flask-WTF).
-- Use HTTPS, secure cookie settings, rate limiting and email verification.
-- Validate uploaded file contents, scan files, and store them outside the public web root.
-- Add password reset, account recovery, audit logging and abuse reporting.
-- Use database migrations (Flask-Migrate/Alembic).
-- Add pagination, message threading, multi-recipient support and robust search.
-- Use a real mail delivery provider for external addresses.
+---
 
-## Main code
-- `app.py`: models, authentication, routes and read-receipt logic
-- `templates/`: user interface
-- `static/style.css`: styling
-- `uploads/`: private local attachment storage
+## 🛠 Tech Stack
+
+| Layer | Technology |
+| --- | --- |
+| Backend | Python 3.10+, Flask 3 |
+| ORM & Database | Flask-SQLAlchemy (SQLite default, MySQL supported) |
+| Authentication | Flask-Login, Werkzeug password hashing |
+| Frontend | Jinja2 Templates, custom responsive CSS (`static/style.css`) |
+
+---
+
+## ⚠️ Important Scope
+MailWave is an **internal email platform**: users can send and receive messages with other accounts registered inside MailWave. It does **not** connect to Gmail/IMAP or deliver emails to external internet addresses without adding an external mail provider (SMTP/API) and domain authentication (SPF/DKIM/DMARC).
+
+A read receipt records when a recipient opens a message inside MailWave while read receipts are enabled in their settings.
+
+---
+
+## 🚀 Getting Started
+
+### Run on Windows (PowerShell)
+1. Install **Python 3.10** or newer.
+2. Open a terminal inside the `mailwave_app` folder:
+   ```powershell
+   py -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+   pip install -r requirements.txt
+   python app.py
+   ```
+3. Open **http://127.0.0.1:5000** in your browser.
+
+### Run on macOS / Linux
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python app.py
+```
+
+---
+
+## 🧪 Quick Walkthrough to Test Everything
+1. **Register two accounts** (e.g., `alice@mailwave.local` and `bob@mailwave.local`).
+2. **Send a career email** from Alice to Bob with a subject like `"Software Engineer Internship Offer"` and an attachment.
+3. **Check Sent & Career Hub** as Alice: you'll see `✓ Delivered` and the `Internship` tag.
+4. **Sign in as Bob** and open the message from Alice's Inbox (or check Career Hub).
+5. **Return to Alice's Sent folder** to see `✓✓ Read` with the read timestamp.
+6. **Test Forgot Password:** Sign out, click **Forgot password?** on `/login`, enter an email, and use the local one-time reset link to set a new password.
+
+---
+
+## 📁 Project Structure
+
+```text
+mailwave_app/
+├── app.py                     # Models, auth, password reset, routes, Career Hub & read receipts
+├── requirements.txt           # Python dependencies
+├── .env.example               # Example environment configuration
+├── .gitignore                 # Excludes .venv, mailwave.db, uploads, and caches
+├── static/
+│   └── style.css              # Responsive Gmail-inspired UI & Career Hub styling
+├── templates/
+│   ├── base.html              # App shell, sidebar navigation, search bar & flash messages
+│   ├── login.html             # Sign-in page with Forgot password link
+│   ├── register.html          # Account registration page
+│   ├── forgot_password.html   # Password reset request & local dev link preview
+│   ├── reset_password.html    # New password & confirmation form
+│   ├── mailbox.html           # Shared folder view (Inbox, Sent, Drafts, Starred, Spam, Trash)
+│   ├── compose.html           # New message / draft editor with labels & attachments
+│   ├── view_email.html        # Message detail view & sender read-receipt panel
+│   ├── career.html            # Career Hub dashboard with category & direction filters
+│   └── settings.html          # Read-receipt privacy settings
+└── uploads/                   # Local attachment storage (gitignored)
+```
+
+---
+
+## 🗄 Database Configuration
+SQLite is used automatically by default (`mailwave.db` is created on first run, along with lightweight startup schema checks).
+
+To use **MySQL**:
+1. Install a compatible driver:
+   ```bash
+   pip install pymysql
+   ```
+2. Set `DATABASE_URL` (see `.env.example`):
+   ```text
+   DATABASE_URL=mysql+pymysql://USER:PASSWORD@localhost/mailwave
+   ```
+3. Create the empty `mailwave` database first, then run `python app.py`.
+
+---
+
+## 🔒 Production Security Checklist
+This project is a development starter and is **not production-ready** out of the box. Before deploying publicly:
+- Set a strong random `SECRET_KEY` via environment variables.
+- Disable Flask `debug` mode (`debug=False`).
+- Add CSRF protection to all POST forms (e.g., `Flask-WTF`).
+- Serve over HTTPS with secure session cookie flags and rate limiting.
+- Replace the local debug password-reset preview with real transactional email delivery.
+- Validate uploaded file contents, scan uploads, and store files outside the web app directory.
+- Use database migrations (`Flask-Migrate` / `Alembic`), pagination, and real email verification.
