@@ -35,14 +35,54 @@
 
 ---
 
-## 🛠 Tech Stack
+## 💻 Languages & Technologies Used
 
-| Layer | Technology |
-| --- | --- |
-| Backend | Python 3.10+, Flask 3 |
-| ORM & Database | Flask-SQLAlchemy (SQLite default, MySQL supported) |
-| Authentication | Flask-Login, Werkzeug password hashing |
-| Frontend | Jinja2 Templates, custom responsive CSS (`static/style.css`) |
+| Category | Language / Tool | Details |
+| --- | --- | --- |
+| **Programming Language** | **Python (3.10+)** | Core backend logic, routing, authentication, password reset tokens, file handling, and keyword classification (`app.py`) |
+| **Markup & Templating** | **HTML5 & Jinja2** | Server-rendered UI templates using template inheritance (`templates/base.html` and 9 page templates) |
+| **Styling** | **CSS3** | Custom responsive layout, Gmail-inspired sidebar/mailbox rows, auth cards, read-receipt ticks, and Career Hub badges (`static/style.css`) |
+| **Database & Querying** | **SQL (SQLite default / MySQL optional)** | Relational data persisted via SQLAlchemy ORM (`mailwave.db` by default, or MySQL via `DATABASE_URL`) |
+| **Web Framework** | **Flask (`>=3.0,<4`)** | Routing, request/form handling, flash messages, JSON endpoints, and file downloads |
+| **ORM** | **Flask-SQLAlchemy (`>=3.1,<4`)** | Database models (`User`, `Message`, `PasswordResetToken`), queries, and startup schema check |
+| **Session Auth** | **Flask-Login (`>=0.6,<1`)** | User session management, `@login_required` protection, and `current_user` context |
+| **Security & Hashing** | **Werkzeug (`>=3.0,<4`), `hashlib`, `secrets`** | Password hashing (`generate_password_hash` / `check_password_hash`), secure filenames, and SHA-256 hashed reset tokens |
+
+---
+
+## 🗃️ Database Models & Complete Routes Reference
+
+### Database Tables (`app.py`)
+- **`User`**: Stores `id`, `name`, `email` (unique, indexed), `password_hash`, `read_receipts_enabled` (default `True`), and `created_at`.
+- **`Message`**: Stores `id`, `sender_id`, `recipient_id`, `subject`, `body`, `sent_at`, `read_at`, `is_draft`, per-side flags (`sender_deleted`, `recipient_deleted`, `sender_starred`, `recipient_starred`, `sender_spam`, `recipient_spam`), `attachment_name`, `attachment_disk_name`, `label`, and `career_category`.
+- **`PasswordResetToken`**: Stores `id`, `user_id`, `token_hash` (SHA-256), `expires_at` (30-minute window), `used_at` (single-use tracking), and `created_at`.
+
+### Application Routes (`app.py`)
+
+| Route | Methods | Purpose |
+| --- | --- | --- |
+| `/` | `GET` | Redirects to `/inbox` if signed in, otherwise `/login` |
+| `/register` | `GET`, `POST` | Creates a new MailWave account (8+ char password) and signs in |
+| `/login` | `GET`, `POST` | Authenticates user credentials and starts session |
+| `/forgot-password` | `GET`, `POST` | Generates a 30-min one-time reset token (with local dev link preview in debug mode) |
+| `/reset-password/<token>` | `GET`, `POST` | Validates reset token, checks password match (8+ chars), updates password, marks token used |
+| `/logout` | `GET` | Logs out the current user |
+| `/inbox` | `GET` | Lists received mail (supports `?q=` search on subject/body) and unread count |
+| `/sent` | `GET` | Lists sent messages with `✓ Delivered` / `✓✓ Read` status |
+| `/drafts` | `GET` | Lists saved drafts for editing and sending |
+| `/starred` | `GET` | Lists starred sent and received messages |
+| `/career` | `GET` | Career Hub dashboard with `category` (`Job`, `Internship`, `Certification`) and `direction` (`All`, `Received`, `Sent`) filters |
+| `/spam` | `GET` | Lists messages marked as spam |
+| `/trash` | `GET` | Lists messages moved to trash |
+| `/compose` | `GET`, `POST` | Composes/sends mail, saves drafts (`?draft=<id>`), classifies career keywords, and handles uploads |
+| `/email/<id>` | `GET` | Opens a message and records `read_at` if recipient has read receipts enabled |
+| `/email/<id>/star` | `POST` | Toggles star status for sender or recipient |
+| `/email/<id>/trash` | `POST` | Moves a message to trash for the current user |
+| `/email/<id>/spam` | `POST` | Toggles spam status for the current user |
+| `/email/<id>/unread` | `POST` | Clears `read_at` to mark a received message as unread |
+| `/email/<id>/status` | `GET` | JSON endpoint returning `message_id`, `status` (`Read`/`Delivered`), and `read_at` |
+| `/settings` | `GET`, `POST` | Updates user read-receipt preference (`read_receipts_enabled`) |
+| `/attachment/<id>` | `GET` | Downloads a message attachment after verifying sender/recipient access |
 
 ---
 
