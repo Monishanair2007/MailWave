@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ folder }} · MailWave{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>{{ folder }}</h1><p class="muted">{% if folder == 'Inbox' %}{{ unread_count }} unread messages{% else %}Your {{ folder|lower }} messages{% endif %}</p></div><a class="primary" href="{{ url_for('compose') }}">＋ Compose</a></div>
+<div class="mail-list">
+{% for m in messages %}
+  {% set is_sender = m.sender_id == current_user.id %}
+  <div class="mail-row {% if not is_sender and not m.read_at and folder == 'Inbox' %}unread{% endif %}">
+    <form method="post" action="{{ url_for('toggle_star', message_id=m.id) }}"><button class="icon-btn star" title="Star">{% if (is_sender and m.sender_starred) or (not is_sender and m.recipient_starred) %}★{% else %}☆{% endif %}</button></form>
+    <a class="mail-main" href="{{ url_for('compose', draft=m.id) if m.is_draft else url_for('view_email', message_id=m.id) }}">
+      <span class="sender">{% if is_sender %}To: {{ m.recipient.email }}{% else %}{{ m.sender.name if m.sender else 'Unknown sender' }}{% endif %}</span>
+      <span class="subject">{{ m.subject or '(no subject)' }}{% if m.career_category %} <span class="category-tag {{ m.career_category|lower }}">{{ m.career_category }}</span>{% endif %}</span>
+      <span class="snippet">{{ m.body|striptags|truncate(85) }}</span>
+    </a>
+    {% if is_sender and not m.is_draft %}
+      <span class="read-status" title="{{ ('Read at ' ~ m.read_at.strftime('%Y-%m-%d %H:%M UTC')) if m.read_at else 'Not yet read' }}">
+        {% if m.read_at %}<span class="blue-ticks">✓✓</span> Read{% else %}<span class="grey-tick">✓</span> Delivered{% endif %}
+      </span>
+    {% elif not is_sender and m.read_at %}
+      <span class="muted small">Read</span>
+    {% endif %}
+    <span class="date">{{ m.sent_at.strftime('%d %b') if m.sent_at else '' }}</span>
+    <div class="row-actions">
+      <form method="post" action="{{ url_for('move_to_trash', message_id=m.id) }}"><button class="icon-btn" title="Move to trash">♲</button></form>
+      <form method="post" action="{{ url_for('toggle_spam', message_id=m.id) }}"><button class="icon-btn" title="Spam">⚑</button></form>
+    </div>
+  </div>
+{% else %}
+  <div class="empty"><div class="empty-icon">✉</div><h3>No messages here</h3><p class="muted">When you have messages, they will appear here.</p></div>
+{% endfor %}
+</div>
+{% endblock %}

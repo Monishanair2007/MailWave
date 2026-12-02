@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Compose · MailWave{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>{% if draft %}Edit draft{% else %}New message{% endif %}</h1><p class="muted">Send a message to another MailWave user.</p></div></div>
+<form class="compose-card" method="post" enctype="multipart/form-data">
+  <label>To</label><input type="email" name="to" placeholder="recipient@example.com" value="{{ draft.recipient.email if draft and draft.recipient_id != current_user.id else '' }}">
+  <label>Subject</label><input name="subject" maxlength="255" placeholder="Subject" value="{{ draft.subject if draft else '' }}">
+  <label>Message</label><textarea name="body" rows="12" placeholder="Write your message...">{{ draft.body if draft else '' }}</textarea>
+  <label>Label (optional)</label><input name="label" placeholder="e.g. Work, Personal" value="{{ draft.label if draft and draft.label else '' }}">
+  <label>Attachment (optional, max 15 MB)</label><input type="file" name="attachment">
+  {% if draft and draft.attachment_name %}<p class="muted small">Current attachment: {{ draft.attachment_name }}</p>{% endif %}
+  <div class="form-actions"><button class="primary" name="action" value="send">➤ Send</button><button class="secondary" name="action" value="draft">Save draft</button><a class="text-link" href="{{ url_for('drafts') }}">Cancel</a></div>
+</form>
+{% endblock %}

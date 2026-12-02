@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}MailWave{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% if current_user.is_authenticated %}
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="brand" href="{{ url_for('inbox') }}"><span class="brand-mark">M</span> MailWave</a>
+    <a class="compose-btn" href="{{ url_for('compose') }}">＋ Compose</a>
+    <nav>
+      <a href="{{ url_for('inbox') }}" class="{% if request.endpoint == 'inbox' %}active{% endif %}">▣ Inbox</a>
+      <a href="{{ url_for('starred') }}">☆ Starred</a>
+      <a href="{{ url_for('sent') }}">➤ Sent</a>
+      <a href="{{ url_for('drafts') }}">▤ Drafts</a>
+      <a href="{{ url_for('career_hub') }}" class="{% if request.endpoint == 'career_hub' %}active{% endif %}">✦ Career Hub</a>
+      <a href="{{ url_for('spam') }}">⚑ Spam</a>
+      <a href="{{ url_for('trash') }}">♲ Trash</a>
+      <a href="{{ url_for('settings') }}">⚙ Settings</a>
+    </nav>
+    <div class="account"><div class="avatar">{{ current_user.name[:1]|upper }}</div><div><b>{{ current_user.name }}</b><small>{{ current_user.email }}</small></div></div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <form action="{{ url_for('inbox') }}" method="get" class="search"><span>⌕</span><input name="q" placeholder="Search mail" value="{{ request.args.get('q','') }}"></form>
+      <a class="signout" href="{{ url_for('logout') }}">Sign out</a>
+    </header>
+    <section class="content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}{% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}{% endif %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </section>
+  </main>
+</div>
+{% else %}
+<div class="auth-wrap">
+  <a class="brand auth-brand" href="{{ url_for('home') }}"><span class="brand-mark">M</span> MailWave</a>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}{% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}{% endif %}
+  {% endwith %}
+  {% block auth_content %}{% endblock %}
+</div>
+{% endif %}
+</body>
+</html>

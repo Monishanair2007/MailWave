@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Settings · MailWave{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Settings</h1><p class="muted">Manage your account and read receipts.</p></div></div>
+<form method="post" class="settings-card">
+  <h3>Read receipts</h3>
+  <p class="muted">When enabled, senders can see when you open their messages in MailWave.</p>
+  <label class="check-row"><input type="checkbox" name="read_receipts" {% if current_user.read_receipts_enabled %}checked{% endif %}> Allow read receipts</label>
+  <button class="primary">Save settings</button>
+</form>
+{% endblock %}

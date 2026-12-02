@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Career Hub · MailWave{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><h1>Career Hub</h1><p class="muted">Job, internship and certification emails from both Inbox and Sent.</p></div>
+  <a class="primary" href="{{ url_for('compose') }}">＋ Compose</a>
+</div>
+<div class="career-summary">
+  <a class="career-stat jobs" href="{{ url_for('career_hub', category='Job', direction=direction) }}"><span>Jobs</span><strong>{{ counts['Job'] }}</strong></a>
+  <a class="career-stat internships" href="{{ url_for('career_hub', category='Internship', direction=direction) }}"><span>Internships</span><strong>{{ counts['Internship'] }}</strong></a>
+  <a class="career-stat certificates" href="{{ url_for('career_hub', category='Certification', direction=direction) }}"><span>Certifications</span><strong>{{ counts['Certification'] }}</strong></a>
+</div>
+<div class="career-filters">
+  <div class="filter-group">
+    <a class="filter-chip {% if category == 'All' %}selected{% endif %}" href="{{ url_for('career_hub', category='All', direction=direction) }}">All categories</a>
+    <a class="filter-chip {% if category == 'Job' %}selected{% endif %}" href="{{ url_for('career_hub', category='Job', direction=direction) }}">Jobs</a>
+    <a class="filter-chip {% if category == 'Internship' %}selected{% endif %}" href="{{ url_for('career_hub', category='Internship', direction=direction) }}">Internships</a>
+    <a class="filter-chip {% if category == 'Certification' %}selected{% endif %}" href="{{ url_for('career_hub', category='Certification', direction=direction) }}">Certifications</a>
+  </div>
+  <div class="filter-group">
+    <a class="filter-chip {% if direction == 'All' %}selected{% endif %}" href="{{ url_for('career_hub', category=category, direction='All') }}">Sent + Received</a>
+    <a class="filter-chip {% if direction == 'Received' %}selected{% endif %}" href="{{ url_for('career_hub', category=category, direction='Received') }}">Received</a>
+    <a class="filter-chip {% if direction == 'Sent' %}selected{% endif %}" href="{{ url_for('career_hub', category=category, direction='Sent') }}">Sent</a>
+  </div>
+</div>
+<div class="mail-list">
+{% for m in messages %}
+  {% set is_sender = m.sender_id == current_user.id %}
+  <div class="mail-row">
+    <a class="mail-main" href="{{ url_for('view_email', message_id=m.id) }}">
+      <span class="sender">{% if is_sender %}To: {{ m.recipient.email }}{% else %}{{ m.sender.name if m.sender else 'Unknown sender' }}{% endif %}</span>
+      <span class="subject">{{ m.subject or '(no subject)' }}</span>
+      <span class="snippet">{{ m.body|striptags|truncate(100) }}</span>
+    </a>
+    <span class="category-tag {{ m.career_category|lower }}">{{ m.career_category }}</span>
+    {% if is_sender %}
+      <span class="read-status">{% if m.read_at %}<span class="blue-ticks">✓✓</span> Read{% else %}<span class="grey-tick">✓</span> Delivered{% endif %}</span>
+    {% endif %}
+    <span class="date">{{ m.sent_at.strftime('%d %b') if m.sent_at else '' }}</span>
+  </div>
+{% else %}
+  <div class="empty"><div class="empty-icon">✦</div><h3>No career-related emails found</h3><p class="muted">Emails containing job, internship or certification keywords will appear here automatically.</p></div>
+{% endfor %}
+</div>
+<p class="career-note">Automatic sorting uses subject and message keywords. Check the category before relying on it; messages can be misclassified if their wording is unusual.</p>
+{% endblock %}

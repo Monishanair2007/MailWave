@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ msg.subject or 'Message' }} · MailWave{% endblock %}
+{% block content %}
+<div class="message-card">
+  <div class="message-toolbar"><a class="text-link" href="{{ url_for('inbox') }}">← Back to inbox</a>
+    <div class="toolbar-actions">
+      <form method="post" action="{{ url_for('toggle_star', message_id=msg.id) }}"><button class="secondary">☆ Star</button></form>
+      {% if msg.recipient_id == current_user.id %}<form method="post" action="{{ url_for('mark_unread', message_id=msg.id) }}"><button class="secondary">Mark unread</button></form>{% endif %}
+      <form method="post" action="{{ url_for('move_to_trash', message_id=msg.id) }}"><button class="secondary">Move to trash</button></form>
+    </div>
+  </div>
+  <h1>{{ msg.subject or '(no subject)' }}</h1>
+  <div class="message-meta">
+    <div class="avatar">{{ (msg.sender.name[:1] if msg.sender else '?')|upper }}</div>
+    <div><b>{{ msg.sender.name if msg.sender else 'Unknown sender' }}</b><div class="muted small">{{ msg.sender.email if msg.sender else '' }} · {{ msg.sent_at.strftime('%d %b %Y, %H:%M UTC') if msg.sent_at else '' }}</div></div>
+    <div class="to-line">To: {{ msg.recipient.email }}</div>
+  </div>
+  <div class="message-body">{{ msg.body }}</div>
+  {% if msg.attachment_disk_name %}<div class="attachment">📎 <a href="{{ url_for('attachment', message_id=msg.id) }}">{{ msg.attachment_name }}</a></div>{% endif %}
+  {% if msg.sender_id == current_user.id %}
+    <div class="receipt-panel"><b>Read receipt</b>
+      {% if msg.read_at %}<span class="blue-ticks">✓✓</span> Read on {{ msg.read_at.strftime('%d %b %Y at %H:%M UTC') }}
+      {% else %}<span class="grey-tick">✓</span> Delivered · Not yet opened{% endif %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
